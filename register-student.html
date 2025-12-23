@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Registration - NAVKIS College Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+    </style>
+</head>
+
+<body class="bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 min-h-screen">
+    <!-- Header -->
+    <header class="bg-white shadow-sm">
+        <div class="container mx-auto px-4 py-3">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <img src="navkis-logo.png" alt="NAVKIS Logo" class="h-16 w-auto"
+                        style="image-rendering: -webkit-optimize-contrast; image-rendering: crisp-edges; max-width: 150px;">
+                    <div>
+                        <h1 class="text-xl font-bold text-gray-900">NAVKIS College of Engineering</h1>
+                        <p class="text-xs text-gray-600">Student Registration</p>
+                    </div>
+                </div>
+                <a href="index.html" class="text-blue-600 hover:text-blue-800 text-sm">← Back to Home</a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Registration Form -->
+    <main class="container mx-auto px-4 py-12">
+        <div class="max-w-2xl mx-auto bg-white rounded-2xl shadow-xl p-8">
+            <div class="text-center mb-8">
+                <div class="text-6xl mb-4">🎓</div>
+                <h2 class="text-3xl font-bold text-gray-900 mb-2">Student Registration</h2>
+                <p class="text-gray-600">Create your account to access the student portal</p>
+            </div>
+
+            <form id="studentRegistrationForm" class="space-y-6">
+                <!-- Full Name -->
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2">Full Name *</label>
+                    <input type="text" id="fullName" required
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        placeholder="Enter your full name">
+                </div>
+
+                <!-- USN -->
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2">USN (University Seat Number) *</label>
+                    <input type="text" id="usn" required pattern="[0-9][A-Za-z0-9]+"
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent uppercase"
+                        placeholder="e.g., 4YGXXXXXXX">
+                    <p class="text-sm text-gray-500 mt-1">Format: 4YGXXXXXXX</p>
+                </div>
+
+                <!-- Gmail ID -->
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2">Gmail ID *</label>
+                    <input type="email" id="email" required
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        placeholder="email@gmail.com">
+                    <p class="text-sm text-gray-500 mt-1">You can use any Gmail ID</p>
+                </div>
+
+                <!-- Branch -->
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2">Branch *</label>
+                    <select id="branch" required
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        <option value="">Select your branch</option>
+                        <option value="AIML">Artificial Intelligence & Machine Learning (AIML)</option>
+                        <option value="CSE">Computer Science & Engineering (CSE)</option>
+                        <option value="ECE">Electronics & Communication Engineering (ECE)</option>
+                        <option value="MECH">Mechanical Engineering (MECH)</option>
+                        <option value="CIVIL">Civil Engineering (CIVIL)</option>
+                    </select>
+                </div>
+
+                <!-- Current Semester -->
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2">Current Semester *</label>
+                    <select id="semester" required
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        <option value="">Select semester</option>
+                        <option value="1">1st Semester</option>
+                        <option value="2">2nd Semester</option>
+                        <option value="3">3rd Semester</option>
+                        <option value="4">4th Semester</option>
+                        <option value="5">5th Semester</option>
+                        <option value="6">6th Semester</option>
+                        <option value="7">7th Semester</option>
+                        <option value="8">8th Semester</option>
+                    </select>
+                </div>
+
+                <!-- Batch -->
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2">Batch *</label>
+                    <input type="text" id="batch" required pattern="[0-9]{4}-[0-9]{4}"
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        placeholder="e.g., 2021-2025">
+                    <p class="text-sm text-gray-500 mt-1">Format: YYYY-YYYY</p>
+                </div>
+
+                <!-- Phone Number -->
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2">Phone Number *</label>
+                    <input type="tel" id="phone" required pattern="[0-9]{10}"
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        placeholder="10-digit mobile number">
+                </div>
+
+                <!-- Password -->
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2">Password *</label>
+                    <input type="password" id="password" required minlength="6"
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        placeholder="Minimum 6 characters">
+                </div>
+
+                <!-- Confirm Password -->
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2">Confirm Password *</label>
+                    <input type="password" id="confirmPassword" required minlength="6"
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        placeholder="Re-enter your password">
+                </div>
+
+                <!-- Submit Button -->
+                <button type="submit"
+                    class="w-full bg-gradient-to-r from-blue-600 to-purple-600 text-white py-4 rounded-lg font-bold text-lg hover:shadow-lg transition-all">
+                    Register as Student
+                </button>
+
+                <!-- Login Link -->
+                <div class="text-center text-gray-600">
+                    Already have an account? <a href="login.html"
+                        class="text-blue-600 hover:underline font-semibold">Login here</a>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <script>
+        document.getElementById('studentRegistrationForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+
+            // Get form values
+            const formData = {
+                fullName: document.getElementById('fullName').value.trim(),
+                usn: document.getElementById('usn').value.trim().toUpperCase(),
+                email: document.getElementById('email').value.trim().toLowerCase(),
+                branch: document.getElementById('branch').value,
+                semester: parseInt(document.getElementById('semester').value),
+                batch: document.getElementById('batch').value.trim(),
+                phone: document.getElementById('phone').value.trim(),
+                password: document.getElementById('password').value,
+                confirmPassword: document.getElementById('confirmPassword').value,
+                role: 'student'
+            };
+
+            // Validate passwords match
+            if (formData.password !== formData.confirmPassword) {
+                alert('Passwords do not match!');
+                return;
+            }
+
+            // Check if USN already exists
+            const existingUsers = JSON.parse(localStorage.getItem('users') || '[]');
+            const usnExists = existingUsers.some(user => user.usn === formData.usn);
+            const emailExists = existingUsers.some(user => user.email === formData.email);
+
+            if (usnExists) {
+                alert('This USN is already registered!');
+                return;
+            }
+
+            if (emailExists) {
+                alert('This email is already registered!');
+                return;
+            }
+
+            // Create user object (remove confirmPassword)
+            const { confirmPassword, ...userData } = formData;
+
+            // Add timestamp
+            userData.createdAt = new Date().toISOString();
+            userData.id = Date.now().toString();
+
+            // Save to localStorage
+            existingUsers.push(userData);
+            localStorage.setItem('users', JSON.stringify(existingUsers));
+
+            // Show success message
+            alert('Registration successful! You can now login with your email and password.');
+
+            // Redirect to login page
+            window.location.href = 'login.html';
+        });
+
+        // Auto-format USN to uppercase
+        document.getElementById('usn').addEventListener('input', function (e) {
+            e.target.value = e.target.value.toUpperCase();
+        });
+    </script>
+</body>
+
+</html>

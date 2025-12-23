@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student View</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+
+    /* Print styles */
+    @media print {
+      @page {
+        margin: 0.2cm;
+      }
+
+      /* Hide everything by default */
+      body>* {
+        display: none !important;
+      }
+
+      /* Reset body styles for print */
+      body {
+        margin: 0.5cm !important;
+        padding: 0 !important;
+        background: white !important;
+        min-height: 0 !important;
+        height: auto !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      /* Only show the main container */
+      main {
+        display: block !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+      }
+
+      /* Hide all direct sections by default */
+      main>section {
+        display: none !important;
+      }
+
+      /* Show ONLY the results section (hide summary section with CGPA) */
+      #results-section {
+        display: block !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: none !important;
+        box-shadow: none !important;
+        height: auto !important;
+        overflow: visible !important;
+      }
+
+      /* Hide the section title in print */
+      #results-section>h3 {
+        display: none !important;
+      }
+
+      /* Ensure the results container and targeted card are visible */
+      #semester-results,
+      .semester-card.print-semester {
+        display: block !important;
+        height: auto !important;
+        overflow: visible !important;
+      }
+
+      /* Hide all semester cards by default */
+      .semester-card {
+        display: none !important;
+        border: none !important;
+        box-shadow: none !important;
+        margin: 0 !important;
+      }
+
+      /* Show only the targeted semester card */
+      .semester-card.print-semester {
+        display: block !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        visibility: visible !important;
+        overflow: visible !important;
+        page-break-inside: avoid !important;
+        page-break-after: avoid !important;
+      }
+
+      /* Hide UI elements specific to the screen dashboard */
+      .screen-only,
+      .print-btn,
+      .bg-slate-50.border-b-2.border-slate-300 {
+        display: none !important;
+      }
+
+      /* Ensure the print header inside the card is visible */
+      .semester-card.print-semester .print-header {
+        display: block !important;
+      }
+
+      /* Hide dynamic buttons during print */
+      .semester-card .p-6.border-t {
+        display: none !important;
+      }
+
+      /* Force overflow visibility for print containers */
+      .overflow-x-auto,
+      .overflow-x-visible {
+        overflow: visible !important;
+      }
+
+      /* Marks table print layout */
+      .marks-table,
+      .info-table {
+        border: 0.5px solid #444 !important;
+        border-collapse: collapse !important;
+        width: 100% !important;
+        margin-top: 10px !important;
+        table-layout: auto !important;
+      }
+
+      thead {
+        display: table-header-group !important;
+      }
+
+      .marks-table th,
+      .marks-table td,
+      .info-table td {
+        border: 0.5px solid #444 !important;
+        padding: 6px 8px !important;
+        color: #000 !important;
+        font-family: 'Times New Roman', Times, serif !important;
+        font-size: 14.5px !important;
+        background-color: transparent !important;
+        line-height: 1.2 !important;
+      }
+
+      .marks-table th {
+        background-color: #f1f5f9 !important;
+        font-weight: bold !important;
+        text-transform: uppercase !important;
+        text-align: center !important;
+      }
+
+      .print-bg-gray td {
+        background-color: #f1f5f9 !important;
+      }
+    }
+  </style>
+  <script>
+    // Print function for individual semester
+    function printSemester(semesterIndex, studentName, semester) {
+      // Set the page title temporarily for the generated PDF filename
+      const originalTitle = document.title;
+      if (studentName && semester) {
+        document.title = `Marksheet_${studentName.replace(/\s+/g, '_')}_${semester.replace(/\s+/g, '_')}`;
+      }
+
+      // Remove any existing print-semester class
+      document.querySelectorAll('.print-semester').forEach(el => {
+        el.classList.remove('print-semester');
+      });
+
+      // Add print-semester class to the selected semester
+      const semesterCards = document.querySelectorAll('.semester-card');
+      if (semesterCards[semesterIndex]) {
+        semesterCards[semesterIndex].classList.add('print-semester');
+
+        // Trigger print
+        window.print();
+
+        // Restore the original title and remove the class after printing
+        setTimeout(() => {
+          document.title = originalTitle;
+          semesterCards[semesterIndex].classList.remove('print-semester');
+        }, 500);
+      }
+    }
+  </script>
+  <script>
+    // Utility functions for grade calculations
+    function getSubjectCredits(subject, branch, year) {
+      const creditsKey = `subject_credits_${branch}_${year}`;
+      const storedCredits = localStorage.getItem(creditsKey);
+
+      if (storedCredits) {
+        try {
+          const credits = JSON.parse(storedCredits);
+          // Check if subject exists in credits (even if it's 0)
+          if (credits.hasOwnProperty(subject)) {
+            return credits[subject]; // Return the value even if it's 0
+          }
+        } catch (e) {
+          console.error('Error parsing subject credits:', e);
+        }
+      }
+
+      return 4; // Default credits only when not configured
+    }
+
+    function marksToGradePoint(percentage) {
+      if (percentage >= 90) return 10;
+      if (percentage >= 80) return 9;
+      if (percentage >= 70) return 8;
+      if (percentage >= 60) return 7;
+      if (percentage >= 55) return 6;
+      if (percentage >= 50) return 5;
+      if (percentage >= 40) return 4;
+      return 0; // Fail for marks below 40
+    }
+
+    function gradePointToLetterGrade(gradePoint) {
+      if (gradePoint >= 9.5) return 'O';
+      if (gradePoint >= 8.5) return 'A+';
+      if (gradePoint >= 7.5) return 'A';
+      if (gradePoint >= 6.5) return 'B+';
+      if (gradePoint >= 5.5) return 'B';
+      if (gradePoint >= 4.5) return 'C';
+      if (gradePoint >= 4.0) return 'P';
+      return 'F';
+    }
+
+    function formatSemesterName(semester) {
+      // Convert short forms like "6th Sem" to "6th Semester"
+      if (semester && semester.includes('Sem') && !semester.includes('Semester')) {
+        return semester.replace('Sem', 'Semester');
+      }
+      return semester;
+    }
+
+    function loadAllStudentSemesters() {
+      const studentId = localStorage.getItem('studentId');
+      if (!studentId) {
+        console.error('Student ID not found. Please login again.');
+        return [];
+      }
+
+      // Collect all semester data for this student
+      const semesterData = [];
+      Object.keys(localStorage).forEach(key => {
+        if (key.startsWith('admin_student_data_')) {
+          try {
+            const adminData = JSON.parse(localStorage.getItem(key));
+            if (adminData && adminData.students) {
+              const student = adminData.students.find(s => s.student_id === studentId);
+              if (student) {
+                semesterData.push({
+                  name: student.student_name,
+                  id: student.student_id,
+                  marks: student,
+                  branch: adminData.branch,
+                  semester: adminData.year || adminData.semester,
+                  batch: adminData.batch
+                });
+              }
+            }
+          } catch (e) {
+            console.error('Error parsing admin data:', e);
+          }
+        }
+      });
+
+      // Sort semesters in descending order (6th, 5th, 4th, 3rd, 2nd, 1st)
+      semesterData.sort((a, b) => {
+        // Extract semester number from strings like "6th Sem", "3rd Semester"
+        const getSemesterNumber = (sem) => {
+          const match = sem.match(/(\d+)/);
+          return match ? parseInt(match[1]) : 0;
+        };
+
+        const numA = getSemesterNumber(a.semester);
+        const numB = getSemesterNumber(b.semester);
+
+        // Sort in descending order (highest first)
+        return numB - numA;
+      });
+
+      return semesterData;
+    }
+
+    function render() {
+      const semesterData = loadAllStudentSemesters();
+
+      if (semesterData.length > 0) {
+        const firstSemester = semesterData[0];
+
+        // Display student data
+        document.getElementById('student-name').textContent = firstSemester.name || 'Student Name';
+        document.getElementById('student-id').textContent = firstSemester.id || 'Student ID';
+        document.getElementById('student-branch').textContent = firstSemester.branch || 'Branch';
+        document.getElementById('student-year').textContent = firstSemester.batch || 'Batch';
+
+        // Calculate overall CGPA and statistics
+        let totalGradePoints = 0;
+        let totalCredits = 0;
+        let totalFailedSubjects = 0;
+        let overallTotalScore = 0;
+        let overallMaxScore = 0;
+
+        semesterData.forEach(semData => {
+          const subjects = Object.keys(semData.marks).filter(key =>
+            key !== 'student_name' && key !== 'student_id' && key !== 'name' && key !== 'id' && key !== 'semester' && key !== 'branch' && key !== 'batch'
+          );
+
+          subjects.forEach(subject => {
+            const internal = parseInt(semData.marks[subject]?.internal || 0);
+            const external = parseInt(semData.marks[subject]?.external || 0);
+            const total = internal + external;
+            const percentage = total;
+            const gradePoint = marksToGradePoint(percentage);
+            const credits = getSubjectCredits(subject, semData.branch, semData.semester);
+
+            totalGradePoints += (gradePoint * credits);
+            totalCredits += credits;
+            overallTotalScore += total;
+            overallMaxScore += 100;
+
+            if (external < 17) totalFailedSubjects++;
+          });
+        });
+
+        const cgpa = totalCredits > 0 ? (totalGradePoints / totalCredits) : 0;
+        const cgpaGrade = gradePointToLetterGrade(cgpa);
+        const overallPercentage = (overallTotalScore / overallMaxScore) * 100;
+
+        // Render semester-wise results
+        const resultsContainer = document.getElementById('semester-results');
+        resultsContainer.innerHTML = semesterData.map((semData, idx) => {
+          const subjects = Object.keys(semData.marks).filter(key =>
+            key !== 'student_name' && key !== 'student_id' && key !== 'name' && key !== 'id' && key !== 'semester' && key !== 'branch' && key !== 'batch'
+          );
+
+          let semesterGradePoints = 0;
+          let semesterCredits = 0;
+          let semesterFailedCount = 0;
+
+          const subjectRows = subjects.map((subject, sIdx) => {
+            const internal = parseInt(semData.marks[subject]?.internal || 0);
+            const external = parseInt(semData.marks[subject]?.external || 0);
+            const total = internal + external;
+            if (external < 17) semesterFailedCount++;
+            const percentage = total;
+
+            const gradePoint = marksToGradePoint(percentage);
+            const credits = getSubjectCredits(subject, semData.branch, semData.semester);
+            const points = gradePoint * credits;
+
+            semesterGradePoints += points;
+            semesterCredits += credits;
+
+            return `
+              <tr style="border-bottom: 0.5px solid #444;">
+                <td style="padding: 10px; text-align: center; border: 0.5px solid #444; color: #000;">${sIdx + 1}</td>
+                <td style="padding: 10px; font-weight: bold; border: 0.5px solid #444; color: #000; font-family: 'Times New Roman', Times, serif;">${subject.toUpperCase()}</td>
+                <td style="padding: 10px; text-align: center; font-weight: bold; border: 0.5px solid #444; color: #000;">${total}</td>
+                <td style="padding: 10px; text-align: center; font-weight: bold; border: 0.5px solid #444; color: #000;">${gradePoint}</td>
+                <td style="padding: 10px; text-align: center; border: 0.5px solid #444; color: #000;">${credits}</td>
+                <td style="padding: 10px; text-align: center; font-weight: bold; border: 0.5px solid #444; color: #000;">${points.toFixed(2)}</td>
+              </tr>
+            `;
+          }).join('');
+
+          const sgpa = semesterCredits > 0 ? (semesterGradePoints / semesterCredits) : 0;
+          const sgpaGrade = gradePointToLetterGrade(sgpa);
+          const semesterResult = semesterFailedCount === 0 ? 'PASSED' : 'FAILED / ATKT';
+
+          const totalMarks = subjects.reduce((sum, subject) => {
+            const internal = parseInt(semData.marks[subject]?.internal || 0);
+            const external = parseInt(semData.marks[subject]?.external || 0);
+            return sum + internal + external;
+          }, 0);
+
+          const semesterNumberNum = semData.semester.match(/(\d+)/)?.[1] || '';
+          const toRoman = (num) => {
+            const map = { '1': 'I', '2': 'II', '3': 'III', '4': 'IV', '5': 'V', '6': 'VI', '7': 'VII', '8': 'VIII' };
+            return map[num] || num;
+          };
+          const romanSem = toRoman(semesterNumberNum);
+          const fullDeptName = semData.branch === 'AIML' ? 'Artificial Intelligence & Machine Learning' : semData.branch;
+
+          return `
+            <div class="semester-card bg-white rounded-xl overflow-hidden mb-8">
+              <!-- Print Header -->
+              <div class="print-header" style="display: none;">
+                <div style="margin-bottom: 10px;">
+                  <table style="width: 100%; border: none; border-bottom: 0.5px solid #444; margin-bottom: 10px;">
+                    <tr>
+                      <td style="width: 320px; padding: 5px 10px; border: none; vertical-align: middle;">
+                        <img src="navkis-logo.png" alt="Logo" style="width: 320px; height: auto; display: block;">
+                      </td>
+                      <td style="border: none; text-align: center; vertical-align: middle;">
+                        <h1 style="font-size: 23px; font-weight: bold; margin: 0; font-family: 'Times New Roman', Times, serif; color: #000;">NAVKIS COLLEGE OF ENGINEERING </h1>
+                        <p style="font-size: 17px; margin: 2px 0; font-family: 'Times New Roman', Times, serif; color: #000;">Affiliated to VTU, Belagavi</p>
+                        <p style="font-size: 18px; margin: 2px 0; font-family: 'Times New Roman', Times, serif; font-weight: bold; color: #000;">Dept. of ${fullDeptName}</p>
+                      </td>
+                    </tr>
+                  </table>
+                  <h2 style="font-size: 18.5px; font-weight: bold; margin: 15px 0 10px 0; text-align: center; font-family: 'Times New Roman', Times, serif; text-transform: uppercase; color: #000;">SEMESTER – ${romanSem} MARKS STATEMENT</h2>
+                </div>
+                
+                <table class="info-table" style="width: 100%; border-collapse: collapse; margin-bottom: 15px; border: 0.5px solid #444;">
+                  <tr>
+                    <td style="padding: 10px 15px; border: 0.5px solid #444; width: 25%; font-weight: bold; font-size: 14.5px; font-family: 'Times New Roman', Times, serif; color: #000;">Student Name</td>
+                    <td style="padding: 10px 15px; border: 0.5px solid #444; width: 75%; font-size: 14.5px; font-family: 'Times New Roman', Times, serif; color: #000;">${semData.name}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 10px 15px; border: 0.5px solid #444; font-weight: bold; font-size: 14.5px; font-family: 'Times New Roman', Times, serif; color: #000;">USN</td>
+                    <td style="padding: 10px 15px; border: 0.5px solid #444; font-size: 14.5px; font-family: 'Times New Roman', Times, serif; color: #000;">${semData.id}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 10px 15px; border: 0.5px solid #444; font-weight: bold; font-size: 14.5px; font-family: 'Times New Roman', Times, serif; color: #000;">Branch</td>
+                    <td style="padding: 10px 15px; border: 0.5px solid #444; font-size: 14.5px; font-family: 'Times New Roman', Times, serif; color: #000;">${semData.branch}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 10px 15px; border: 0.5px solid #444; font-weight: bold; font-size: 14.5px; font-family: 'Times New Roman', Times, serif; color: #000;">Academic Year</td>
+                    <td style="padding: 10px 15px; border: 0.5px solid #444; font-size: 14.5px; font-family: 'Times New Roman', Times, serif; color: #000;">2024-25</td>
+                  </tr>
+                </table>
+              </div>
+
+              <!-- Screen Header -->
+              <div class="bg-slate-50 border-b-2 border-slate-300 p-4 flex justify-between items-center screen-only">
+                <div class="flex items-center gap-3">
+                  <h3 class="text-slate-900 font-bold text-lg">${formatSemesterName(semData.semester)}</h3>
+                  <button onclick="printSemester(${idx}, '${semData.name}', '${semData.semester}')" 
+                          class="print-btn bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg text-sm font-medium transition-colors flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path>
+                    </svg>
+                    Print
+                  </button>
+                </div>
+                <div class="text-right">
+                  <div class="text-slate-600 text-sm font-medium">SGPA</div>
+                  <div class="text-slate-900 text-3xl font-bold">${sgpa.toFixed(2)}</div>
+                  <div class="text-slate-600 text-sm">${sgpaGrade} Grade</div>
+                </div>
+              </div>
+
+              <div style="overflow-x: visible;">
+                <table class="marks-table" style="width: 100%; border-collapse: collapse; border: 0.5px solid #444;">
+                  <thead>
+                    <tr style="background-color: #f1f5f9;">
+                      <th style="padding: 10px 8px; text-align: center; border: 0.5px solid #444; width: 100px; color: #000; font-weight: bold; font-family: 'Times New Roman', Times, serif;">SERIAL NUMBER</th>
+                      <th style="padding: 10px 8px; text-align: left; border: 0.5px solid #444; color: #000; font-weight: bold; font-family: 'Times New Roman', Times, serif;">SUBJECT</th>
+                      <th style="padding: 10px 8px; text-align: center; border: 0.5px solid #444; width: 80px; color: #000; font-weight: bold; font-family: 'Times New Roman', Times, serif;">MARKS</th>
+                      <th style="padding: 10px 8px; text-align: center; border: 0.5px solid #444; width: 80px; color: #000; font-weight: bold; font-family: 'Times New Roman', Times, serif;">GRADE</th>
+                      <th style="padding: 10px 8px; text-align: center; border: 0.5px solid #444; width: 80px; color: #000; font-weight: bold; font-family: 'Times New Roman', Times, serif;">CREDITS</th>
+                      <th style="padding: 10px 8px; text-align: center; border: 0.5px solid #444; width: 100px; color: #000; font-weight: bold; font-family: 'Times New Roman', Times, serif;">POINTS</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${subjectRows}
+                    <tr class="font-bold print-bg-gray" style="border-top: 0.5px solid #000; background-color: #f1f5f9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact;">
+                      <td colspan="6" class="text-center text-slate-900" style="padding: 10px; font-family: 'Times New Roman', Times, serif; font-size: 15px; color: #000;">
+                        TOTAL CREDITS EARNED : ${semesterCredits} &nbsp;|&nbsp; SGPA : ${sgpa.toFixed(2)} &nbsp;|&nbsp; RESULT : ${semesterResult}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        // Update summary cards
+        document.getElementById('overall-score').textContent = `${overallPercentage.toFixed(1)}%`;
+
+        const statusEl = document.getElementById('overall-status');
+        const overallPassed = overallPercentage >= 40 && totalFailedSubjects === 0;
+        statusEl.textContent = overallPassed ? 'Passed' : 'Failed / ATKT';
+        statusEl.className = `capitalize text-xs font-semibold px-2 py-1 rounded-md ${overallPassed ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`;
+
+        document.getElementById('cgpa-display').textContent = `${cgpa.toFixed(2)} (${cgpaGrade})`;
+        document.getElementById('failed-count').textContent = totalFailedSubjects;
+      } else {
+        // Show empty state
+        const resultsContainer = document.getElementById('semester-results');
+        resultsContainer.innerHTML = '<p class="p-8 text-center text-slate-500">No data available</p>';
+      }
+
+      // HOD form handler
+      const hodForm = document.getElementById('hod-form');
+      if (hodForm) {
+        hodForm.addEventListener('submit', function (e) {
+          e.preventDefault();
+          const notif = document.getElementById('hod-notice');
+          notif.textContent = 'Message sent to HOD successfully (mock).';
+          notif.className = 'mt-3 text-sm text-emerald-700';
+          hodForm.reset();
+        });
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', render);
+  </script>
+</head>
+
+<body class="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
+  <header class="bg-white border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-6 py-6 flex items-center justify-between">
+      <h1 class="text-xl font-bold text-slate-900">Student Dashboard</h1>
+      <div class="space-x-4 text-sm">
+        <a href="../login.html"
+          onclick="localStorage.removeItem('currentUser'); sessionStorage.removeItem('currentUser'); localStorage.removeItem('studentId'); localStorage.removeItem('userRole');"
+          class="text-blue-600 hover:underline">Logout</a>
+      </div>
+    </div>
+  </header>
+  <main class="max-w-6xl mx-auto px-6 py-8 space-y-6">
+    <section id="summary-section" class="bg-white rounded-2xl shadow-lg border border-slate-100 p-6">
+      <div class="student-info-header flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <h2 id="student-name" class="text-2xl font-extrabold text-slate-900">Student Name</h2>
+          <div class="mt-1 text-slate-600 text-sm">
+            <span>ID: <span id="student-id">SID</span></span>
+            <span class="mx-2">•</span>
+            <span>Branch: <span id="student-branch">Branch</span></span>
+            <span class="mx-2">•</span>
+            <span>Batch: <span id="student-year">Year</span></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-6 grid grid-cols-2 md:grid-cols-4 gap-4 summary-cards">
+        <div class="rounded-xl bg-slate-50 border border-slate-100 p-4">
+          <div class="text-xs text-slate-500">Overall Percentage</div>
+          <div id="overall-score" class="text-2xl font-bold text-slate-900 mt-1">0%</div>
+        </div>
+        <div class="rounded-xl bg-slate-50 border border-slate-100 p-4">
+          <div class="text-xs text-slate-500">Overall Status</div>
+          <div class="mt-2"><span id="overall-status"
+              class="capitalize text-xs font-semibold px-2 py-1 rounded-md">-</span></div>
+        </div>
+        <div class="rounded-xl bg-slate-50 border border-slate-100 p-4">
+          <div class="text-xs text-slate-500">CGPA</div>
+          <div id="cgpa-display" class="text-2xl font-bold text-slate-900 mt-1">0.00 (F)</div>
+        </div>
+        <div class="rounded-xl bg-slate-50 border border-slate-100 p-4">
+          <div class="text-xs text-slate-500">Failed Subjects</div>
+          <div id="failed-count" class="text-2xl font-bold text-slate-900 mt-1">0</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="results-section" class="bg-white rounded-2xl shadow-lg border border-slate-100 p-6">
+      <h3 class="text-slate-800 font-bold text-lg mb-4">Semester-wise Results</h3>
+      <div id="semester-results">
+        <!-- Semester results will be loaded here -->
+      </div>
+    </section>
+
+    <section class="bg-white rounded-2xl shadow-lg border border-slate-100 p-6">
+      <h3 class="text-slate-800 font-bold text-lg">Message to HOD</h3>
+      <p class="text-slate-600 text-sm mt-1">If you need changes or have concerns, message your HOD.</p>
+      <form id="hod-form" class="mt-4 space-y-3">
+        <div>
+          <label class="block text-sm font-medium text-slate-700">Subject</label>
+          <input type="text" required
+            class="mt-1 w-full border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+            placeholder="E.g., Re-evaluation request">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700">Message</label>
+          <textarea id="hod-message" required rows="4"
+            class="mt-1 w-full border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+            placeholder="Describe your request or issue"></textarea>
+        </div>
+        <button type="submit" class="bg-blue-600 text-white font-semibold rounded-lg px-4 py-2 hover:bg-blue-700">Send
+          Message</button>
+        <div id="hod-notice" class="mt-3 text-sm"></div>
+      </form>
+    </section>
+  </main>
+</body>
+
+</html>
